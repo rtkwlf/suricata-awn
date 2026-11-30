@@ -561,6 +561,8 @@ static void *ParseAFPConfig(const char *iface)
             if (EBPFParseCPURedirect(redirect, &cpuset) < 0)
                 FatalError("%s: invalid xdp-cpu-redirect configuration", iface);
             have_cpus = true;
+            SCLogConfig("interface: %s, xdp-cpu-redirect cpus count: %u (of %u available)", iface,
+                    cpuset.count, (unsigned int)UtilCpuGetNumProcessorsOnline());
         }
         int ret = EBPFLoadFile(aconf->iface, aconf->xdp_filter_file, "xdp",
                                &aconf->xdp_filter_fd,
@@ -577,8 +579,6 @@ static void *ParseAFPConfig(const char *iface)
                 if (ret != 0) {
                     SCLogWarning("%s: failed to set up XDP", iface);
                 } else {
-                    if (have_cpus)
-                        SCLogConfig("%s: Setting up CPU map XDP", iface);
                     if (EBPFBuildCPUSet(have_cpus ? &cpuset : NULL, aconf->iface) < 0)
                         FatalError("%s: failed to program XDP CPU redirect map", iface);
                 }
